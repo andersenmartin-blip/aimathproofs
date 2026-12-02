@@ -1,5 +1,5 @@
-export const LATEST_REVIEW_DATE = "November 26, 2026";
-export const LATEST_REVIEW_ISO_DATE = "2026-11-26";
+export const LATEST_REVIEW_DATE = "December 2, 2026";
+export const LATEST_REVIEW_ISO_DATE = "2026-12-02";
 
 export const BUILD_INFO = {
   commit: (process.env.NEXT_PUBLIC_GIT_COMMIT || "local").trim() || "local",

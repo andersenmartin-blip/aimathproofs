@@ -38,7 +38,7 @@ test("renders homepage without development meta or unused Geist font preloads", 
   const html = await response.text();
   assert.match(html, /AI Research Frontiers/);
   assert.match(html, /Recent updates/);
-  assert.match(html, /November 26, 2026/);
+  assert.match(html, /December 2, 2026/);
   assert.match(html, /href="\/simplechess"/);
   assert.doesNotMatch(html, /codex-preview/i);
   assert.doesNotMatch(html, /_vinext_fonts\/geist/i);
@@ -61,8 +61,8 @@ test("exposes /api/version with latest review date and build metadata", async ()
   );
 
   const data = await response.json();
-  assert.equal(data.latestReviewIsoDate, "2026-11-26");
-  assert.equal(data.latestReviewDate, "November 26, 2026");
+  assert.equal(data.latestReviewIsoDate, "2026-12-02");
+  assert.equal(data.latestReviewDate, "December 2, 2026");
   assert.equal(typeof data.commit, "string");
   assert.ok(data.commit.length > 0);
   assert.equal(typeof data.buildTime, "string");

@@ -117,7 +117,7 @@ test("research entries have valid dates, HTTPS sources, and unique titles/IDs", 
     total += titles.length;
   }
 
-  assert.ok(total >= 457, `Expected at least 457 entries, found ${total}`);
+  assert.ok(total >= 466, `Expected at least 466 entries, found ${total}`);
 });
 
 test("SimpleChess static entry points remain present", async () => {
