@@ -6,6 +6,10 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+ARG GIT_COMMIT=
+ARG BUILD_TIME=
+ENV NEXT_PUBLIC_GIT_COMMIT=${GIT_COMMIT}
+ENV NEXT_PUBLIC_BUILD_TIME=${BUILD_TIME}
 RUN chmod 0755 scripts/*.sh
 RUN npm run build
 

@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  BUILD_INFO,
+  LATEST_REVIEW_DATE,
+  LATEST_REVIEW_ISO_DATE,
+} from "../lib/build-info";
 
 type Outcome =
   | "Proved"
@@ -12,7 +17,11 @@ type Outcome =
   | "Improved"
   | "Classified"
   | "Clinical signal"
-  | "Validated";
+  | "Validated"
+  | "Solved"
+  | "Strengthened"
+  | "Validated in vitro"
+  | "Preclinical candidate";
 
 type Result = {
   title: string;
@@ -35,8 +44,8 @@ type Result = {
   addedIsoDate?: string;
 };
 
-const latestReviewDate = "November 26, 2026";
-const latestReviewIsoDate = "2026-11-26";
+const latestReviewDate = LATEST_REVIEW_DATE;
+const latestReviewIsoDate = LATEST_REVIEW_ISO_DATE;
 
 const establishedResults: Result[] = [
   {
@@ -8591,22 +8600,24 @@ function ResultCard({
           <p className="importance-label">Importance</p>
           <Score value={item.score} />
           <p>{item.importance}</p>
-          <a href={item.source} target="_blank" rel="noreferrer">
-            {item.sourceLabel ?? "View original source"}{" "}
-            <span aria-hidden="true">↗</span>
-          </a>
-          {item.secondarySource && (
-            <a href={item.secondarySource} target="_blank" rel="noreferrer">
-              {item.secondarySourceLabel ?? "View additional source"}{" "}
+          <div className="source-links">
+            <a href={item.source} target="_blank" rel="noreferrer">
+              {item.sourceLabel ?? "View original source"}{" "}
               <span aria-hidden="true">↗</span>
             </a>
-          )}
-          {item.tertiarySource && (
-            <a href={item.tertiarySource} target="_blank" rel="noreferrer">
-              {item.tertiarySourceLabel ?? "View further source"}{" "}
-              <span aria-hidden="true">↗</span>
-            </a>
-          )}
+            {item.secondarySource && (
+              <a href={item.secondarySource} target="_blank" rel="noreferrer">
+                {item.secondarySourceLabel ?? "View additional source"}{" "}
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            {item.tertiarySource && (
+              <a href={item.tertiarySource} target="_blank" rel="noreferrer">
+                {item.tertiarySourceLabel ?? "View further source"}{" "}
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
         </aside>
       </div>
     </article>
@@ -8669,8 +8680,16 @@ function MomentumChart() {
       period.values.map((series) => series.value),
     ),
   );
-  const yMax = Math.ceil(maxValue / 20) * 20;
-  const ticks = Array.from({ length: yMax / 20 + 1 }, (_, index) => index * 20);
+  const niceSteps = [5, 10, 20, 25, 50, 100, 200, 250, 500];
+  const targetStep = maxValue / 5;
+  const tickStep =
+    niceSteps.find((step) => step >= targetStep) ??
+    Math.ceil(targetStep / 100) * 100;
+  const yMax = Math.max(tickStep, Math.ceil(maxValue / tickStep) * tickStep);
+  const ticks = Array.from(
+    { length: Math.round(yMax / tickStep) + 1 },
+    (_, index) => index * tickStep,
+  );
   const x = (index: number) =>
     margin.left + (index / (cumulativeTrend.length - 1)) * plotWidth;
   const y = (value: number) =>
@@ -8756,7 +8775,7 @@ function MomentumChart() {
                   const value = point.period.values.find((entry) => entry.key === area.key)?.value ?? 0;
                   return (
                     <circle className="chart-point" cx={point.x} cy={point.y} key={point.period.key} r="4">
-                      <title>{`${area.label}: ${value} results by ${point.period.label}`}</title>
+                      <title>{`${area.label}: ${value} ${value === 1 ? "result" : "results"} by ${point.period.label}`}</title>
                     </circle>
                   );
                 })}
@@ -8851,6 +8870,161 @@ function ResearchTrends() {
 
 type Area = "home" | "mathematics" | "physics" | "human-biology";
 
+type ReviewLogEntry = {
+  date: string;
+  isoDate: string;
+  summary: string;
+};
+
+const recentReviewLog: ReviewLogEntry[] = [
+  {
+    date: "November 26, 2026",
+    isoDate: "2026-11-26",
+    summary:
+      "Added 3 Mathematics claims under review; updated Riemann Hypothesis & Dirichlet-GRH verification with MIT multi-checker replay of shortened proofs.",
+  },
+  {
+    date: "November 25, 2026",
+    isoDate: "2026-11-25",
+    summary:
+      "Added 4 Mathematics results, including a formalized Hamiltonian-path conjecture.",
+  },
+  {
+    date: "November 24, 2026",
+    isoDate: "2026-11-24",
+    summary: "Daily review completed; no new entries added.",
+  },
+  {
+    date: "November 23, 2026",
+    isoDate: "2026-11-23",
+    summary:
+      "Added 5 Mathematics results and verified modular bootstrap status.",
+  },
+];
+
+type RecentAddition = {
+  item: Result;
+  areaKey: Exclude<Area, "home">;
+  areaLabel: string;
+  emerging: boolean;
+};
+
+const recentAdditions: RecentAddition[] = researchAreas
+  .flatMap((area) => {
+    const areaKey: Exclude<Area, "home"> =
+      area.key === "biology" ? "human-biology" : area.key;
+    return [
+      ...area.established.map((item) => ({
+        item,
+        areaKey,
+        areaLabel: area.label,
+        emerging: false,
+      })),
+      ...area.emerging.map((item) => ({
+        item,
+        areaKey,
+        areaLabel: area.label,
+        emerging: true,
+      })),
+    ];
+  })
+  .filter((entry) => Boolean(entry.item.addedIsoDate))
+  .sort((a, b) => {
+    const byAdded = (b.item.addedIsoDate ?? "").localeCompare(
+      a.item.addedIsoDate ?? "",
+    );
+    if (byAdded !== 0) return byAdded;
+    return b.item.isoDate.localeCompare(a.item.isoDate);
+  })
+  .slice(0, 6);
+
+function findAreaForResultId(id: string): Exclude<Area, "home"> | null {
+  if (
+    establishedResults.some((item) => resultId(item.title) === id) ||
+    emergingResults.some((item) => resultId(item.title) === id)
+  ) {
+    return "mathematics";
+  }
+  if (
+    physicsEstablishedResults.some((item) => resultId(item.title) === id) ||
+    physicsEmergingResults.some((item) => resultId(item.title) === id)
+  ) {
+    return "physics";
+  }
+  if (
+    biologyEstablishedResults.some((item) => resultId(item.title) === id) ||
+    biologyEmergingResults.some((item) => resultId(item.title) === id)
+  ) {
+    return "human-biology";
+  }
+  return null;
+}
+
+function RecentUpdatesSection({
+  onOpenResult,
+}: {
+  onOpenResult: (area: Exclude<Area, "home">, title: string) => void;
+}) {
+  return (
+    <section
+      className="recent-updates-section"
+      aria-labelledby="recent-updates-heading"
+    >
+      <div className="recent-updates-inner">
+        <div className="recent-updates-log">
+          <p className="section-kicker">Recent updates</p>
+          <h2 id="recent-updates-heading">Latest review activity</h2>
+          <p className="recent-updates-meta">
+            Latest review: <strong>{latestReviewDate}</strong>
+          </p>
+          <ol className="review-log-list">
+            {recentReviewLog.map((entry) => (
+              <li key={entry.isoDate}>
+                <time dateTime={entry.isoDate}>{entry.date}</time>
+                <p>{entry.summary}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="recent-additions">
+          <p className="recent-additions-label">
+            Recently added across all areas
+          </p>
+          <div className="recent-additions-grid">
+            {recentAdditions.map(({ item, areaKey, areaLabel, emerging }) => (
+              <a
+                className="recent-addition-card"
+                href={`#${resultId(item.title)}`}
+                key={`${areaKey}-${item.title}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenResult(areaKey, item.title);
+                }}
+              >
+                <div className="recent-addition-meta">
+                  <span>{areaLabel}</span>
+                  <span
+                    className={
+                      emerging ? "badge-review" : "badge-established"
+                    }
+                  >
+                    {emerging ? "Under review" : "Established"}
+                  </span>
+                </div>
+                <strong>{item.title}</strong>
+                <span className="recent-addition-date">
+                  Added {item.addedDate ?? item.date}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [area, setArea] = useState<Area>("home");
@@ -8858,12 +9032,32 @@ export default function Home() {
 
   useEffect(() => {
     const readHash = () => {
-      const hash = window.location.hash.replace("#", "") as Area;
-      setArea(
-        ["mathematics", "physics", "human-biology"].includes(hash)
-          ? hash
-          : "home",
-      );
+      const hash = window.location.hash.replace("#", "");
+      if (
+        hash === "mathematics" ||
+        hash === "physics" ||
+        hash === "human-biology"
+      ) {
+        setArea(hash);
+        return;
+      }
+      if (hash.startsWith("result-")) {
+        const matchedArea = findAreaForResultId(hash);
+        if (matchedArea) {
+          setArea(matchedArea);
+          if (matchedArea === "mathematics") {
+            setFilter("All");
+            setShowArchive(true);
+          }
+          window.setTimeout(() => {
+            document
+              .getElementById(hash)
+              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 80);
+          return;
+        }
+      }
+      setArea("home");
     };
 
     readHash();
@@ -8907,6 +9101,21 @@ export default function Home() {
     setArea(nextArea);
     setShowArchive(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const openResult = (targetArea: Exclude<Area, "home">, title: string) => {
+    const targetId = resultId(title);
+    setArea(targetArea);
+    if (targetArea === "mathematics") {
+      setFilter("All");
+      setShowArchive(true);
+    }
+    window.history.replaceState(null, "", `#${targetId}`);
+    window.setTimeout(() => {
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   };
 
   return (
@@ -8964,6 +9173,8 @@ export default function Home() {
               <span>Last checked {latestReviewDate}</span>
             </div>
           </section>
+
+          <RecentUpdatesSection onOpenResult={openResult} />
 
           <section className="area-section" aria-labelledby="areas-heading">
             <div className="section-head area-head">
@@ -9075,7 +9286,10 @@ export default function Home() {
               </div>
               <LatestReviewPanel
                 items={latestReviewMathematics}
-                onSelect={() => setShowArchive(true)}
+                onSelect={() => {
+                  setFilter("All");
+                  setShowArchive(true);
+                }}
               />
               <div className="result-list latest-list">
                 {latestMathematics.map(({ item, emerging }) => (
@@ -9189,7 +9403,16 @@ export default function Home() {
 
       <footer>
         <p>AI Research Frontiers</p>
-        <p>Sources, claims and verification status are reviewed continuously.</p>
+        <p className="footer-meta">
+          <span>Last checked {latestReviewDate}</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Build {BUILD_INFO.commit}
+            {BUILD_INFO.buildTime
+              ? ` (${BUILD_INFO.buildTime.replace("T", " ").replace("Z", " UTC")})`
+              : ""}
+          </span>
+        </p>
       </footer>
     </main>
   );

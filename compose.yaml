@@ -2,6 +2,9 @@ services:
   website:
     build:
       context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+        BUILD_TIME: ${BUILD_TIME:-}
     container_name: aimathproofs
     restart: unless-stopped
     ports:

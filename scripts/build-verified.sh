@@ -18,6 +18,14 @@ if [[ ! -x "${vinext}" ]]; then
   exit 69
 fi
 
+if [[ -z "${NEXT_PUBLIC_GIT_COMMIT:-}" ]]; then
+  NEXT_PUBLIC_GIT_COMMIT="$(git -C "${SITES_PROJECT_ROOT}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+fi
+if [[ -z "${NEXT_PUBLIC_BUILD_TIME:-}" ]]; then
+  NEXT_PUBLIC_BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+fi
+export NEXT_PUBLIC_GIT_COMMIT NEXT_PUBLIC_BUILD_TIME
+
 echo "Running bounded vinext build..."
 timeout \
   --signal=TERM \

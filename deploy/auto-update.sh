@@ -33,7 +33,9 @@ docker image prune --force --filter "label=com.docker.compose.project=aimathproo
 
 # Record the commit only after Docker has built and started it successfully.
 # If this command fails, the next timer run will retry the same deployment.
-docker compose up -d --build --remove-orphans
+export GIT_COMMIT="$(git rev-parse --short HEAD)"
+export BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+docker compose up -d --build --wait --remove-orphans
 
 install -d -m 0755 "$STATE_DIR"
 printf '%s\n' "$remote_commit" > "$DEPLOYED_COMMIT_FILE.tmp"
