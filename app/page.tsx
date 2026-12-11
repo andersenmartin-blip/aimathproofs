@@ -49,6 +49,24 @@ const latestReviewIsoDate = LATEST_REVIEW_ISO_DATE;
 
 const physicsEstablishedResults: Result[] = [
   {
+    title: "Machine-Learning-Guided Discovery of Kagome Superconductors YRu₃B₂ and LuRu₃B₂",
+    field: "Condensed matter physics, superconductivity & materials discovery",
+    date: "June 17, 2026",
+    isoDate: "2026-06-17",
+    outcome: "Discovered",
+    status: "Peer-reviewed in Physical Review Research with laboratory synthesis and experimental confirmation of bulk superconductivity (Tc = 0.81 K and 0.95 K, nearly 100% superconducting volume fractions).",
+    score: 4,
+    ai: "Aalto University, Rice University and collaborators used machine-learning-accelerated high-throughput screening paired with first-principles quantum calculations to predict both kagome superconductor candidates prior to laboratory synthesis.",
+    summary: "Predicts and experimentally synthesizes two new kagome-lattice bulk superconductors, YRu₃B₂ (Tc = 0.81 K) and LuRu₃B₂ (Tc = 0.95 K), confirmed via magnetization and specific heat measurements.",
+    importance: "4/5: end-to-end experimental validation of machine-learning-guided discovery of novel quantum materials beyond trial-and-error synthesis.",
+    source: "https://doi.org/10.1103/lpqj-7hyg",
+    secondarySource: "https://arxiv.org/abs/2512.16945",
+    sourceLabel: "Read the Physical Review Research paper",
+    secondarySourceLabel: "Read the arXiv preprint",
+    addedDate: "December 11, 2026",
+    addedIsoDate: "2026-12-11",
+  },
+  {
     title: "Exact Large-c Slope of the Spinless Modular Bootstrap",
     field: "Conformal field theory, modular bootstrap & mathematical physics",
     date: "November 7, 2026",
@@ -289,6 +307,42 @@ const physicsEstablishedResults: Result[] = [
 ];
 
 const physicsEmergingResults: Result[] = [
+  {
+    title: "The Lieb–Oxford Constant Lies Below the Ion-Sphere Value",
+    field: "Quantum many-body theory & density functional theory",
+    date: "December 8, 2026",
+    isoDate: "2026-12-08",
+    outcome: "Improved",
+    status: "Unrefereed arXiv preprint accompanied by author-reported Lean formalization and exact-arithmetic certificates; independent peer review and full formal audit are pending.",
+    score: 4,
+    ai: "Gunnar K. Pálsson directed the research, checked equations and developed the physical interpretation, crediting GPT-6.2, Gemini 4 and Claude Opus 5.5 with developing the proofs of both theorems, writing the Lean formalization and supplying exact-arithmetic certificates.",
+    summary: "Proves that the universal Lieb–Oxford constant C_LO bounding indirect Coulomb exchange-correlation energy in 3D quantum systems lies strictly below the ion-sphere value C_0 ≈ 1.4508, breaking a 47-year upper-bound barrier and bringing the upper bound within 0.5% of Wigner’s crystal lower bound.",
+    importance: "4/5: tightens a foundational exact constraint used across density-functional theory and quantum chemistry. Kept under review until the preprint and Lean/exact-arithmetic certificates receive independent scrutiny.",
+    source: "https://arxiv.org/abs/2612.12980",
+    secondarySource: "https://aiproofwatch.com/updates/the-lieb-oxford-constant-below-the-ion-sphere-value-09359f7e",
+    sourceLabel: "Read the arXiv preprint",
+    secondarySourceLabel: "Review AI Proof Watch assessment",
+    addedDate: "December 11, 2026",
+    addedIsoDate: "2026-12-11",
+  },
+  {
+    title: "Perfect Quantum Play and Exponentially Small Classical Bias in Six-Player XOR Games",
+    field: "Quantum information, nonlocality & quantum complexity",
+    date: "December 1, 2026",
+    isoDate: "2026-12-01",
+    outcome: "Demonstrated",
+    status: "Unrefereed Hexagon preprint with an explicit graph-state strategy; independent specialist verification and complete checking of supporting scripts are pending.",
+    score: 4,
+    ai: "OpenAI Codex found the construction and all proofs; Claude Opus 5.5 wrote the paper from Codex’s notes and re-derived specified proof steps (reported by liqsweep).",
+    summary: "Constructs a family of six-player XOR games with 2n-bit questions per player in which shared n-qubit graph states win with certainty (quantum bias 1) while every classical strategy has bias at most 2^(−cn), resolving an open fixed-player quantum-vs-classical separation question.",
+    importance: "4/5: achieves an exponential quantum-over-classical separation at perfect quantum winning probability for six or more players. Kept under review pending independent expert verification.",
+    source: "https://hexagonmath.org/abs/2612.00042v1",
+    secondarySource: "https://aiproofwatch.com/updates/perfect-quantum-play-and-exponentially-small-classical-bias-in-six-pla-73367b6d",
+    sourceLabel: "Read the Hexagon preprint",
+    secondarySourceLabel: "Review AI Proof Watch assessment",
+    addedDate: "December 11, 2026",
+    addedIsoDate: "2026-12-11",
+  },
   {
     title: "Formally Verified Quantum Algorithms for Physics Simulations via Gemini 4 and Lean",
     field: "Quantum computing, quantum simulation & formal verification",
@@ -892,6 +946,22 @@ const physicsEmergingResults: Result[] = [
 
 const biologyEstablishedResults: Result[] = [
   {
+    title: "RFdiffusion3: De Novo All-Atom Enzyme Design Targeting Amyloid-Linked Transthyretin",
+    field: "De novo enzyme design, structural biology & amyloid disease",
+    date: "November 26, 2026",
+    isoDate: "2026-11-26",
+    outcome: "Designed",
+    status: "Peer-reviewed in Science with experimental wet-lab catalytic activity from zero-shot 96-construct design campaigns; therapeutic translation in human amyloidosis remains preclinical/future work.",
+    score: 4,
+    ai: "David Baker’s laboratory and collaborators developed RFdiffusion3 (RFD3), a free-atom generative diffusion architecture for scaffolding complex atomic active sites across proteins and biopolymers.",
+    summary: "Demonstrates all-atom generative design of functional biopolymers, yielding experimentally active de novo phosphotriesterases with bimetallic carbamylated-lysine active sites and zinc proteases specific for human transthyretin involved in amyloid diseases.",
+    importance: "4/5: peer-reviewed Science milestone showing zero-shot atomic-precision enzyme generation against a human disease-linked target, though clinical therapeutic application is not yet established.",
+    source: "https://doi.org/10.1126/science.aeh2982",
+    sourceLabel: "Read the Science paper",
+    addedDate: "December 11, 2026",
+    addedIsoDate: "2026-12-11",
+  },
+  {
     title: "AI-Discovered Antibiotics Against Drug-Resistant Gonorrhoea",
     field: "Infectious disease & drug discovery",
     date: "June 17, 2026",
@@ -992,6 +1062,22 @@ const biologyEstablishedResults: Result[] = [
 ];
 
 const biologyEmergingResults: Result[] = [
+  {
+    title: "Deep-Learning Patient Similarity from Tumor Genomics for Precision Oncology",
+    field: "Precision oncology, clinicogenomics & cancer therapy",
+    date: "December 10, 2026",
+    isoDate: "2026-12-10",
+    outcome: "Validated",
+    status: "Peer-reviewed in Cell using retrospective real-world breast cancer and pan-cancer clinicogenomic cohorts; prospective clinical trial validation is pending.",
+    score: 3,
+    ai: "Dana-Farber and Harvard researchers developed a deep-learning framework embedding tumor genomic profiles to compute patient similarity neighborhoods linked to shared therapeutic outcomes.",
+    summary: "Distills complex tumor genomics into patient-specific similarity clusters across breast cancer and pan-cancer cohorts, identifying known and previously unknown treatment-response associations even for patients lacking actionable biomarkers or with cancer of unknown primary.",
+    importance: "3/5: strong peer-reviewed real-world clinicogenomic study in Cell expanding precision oncology beyond standard biomarkers. Kept under review until prospective clinical utility trials confirm improved patient outcomes.",
+    source: "https://doi.org/10.1016/j.cell.2026.11.017",
+    sourceLabel: "Read the Cell paper",
+    addedDate: "December 11, 2026",
+    addedIsoDate: "2026-12-11",
+  },
   {
     title: "ORIDTP: De Novo Dual-Target Therapeutic Peptides for Metabolic Disease and Immuno-Oncology",
     field: "Therapeutic peptide design, metabolic disease & immuno-oncology",
@@ -2081,7 +2167,7 @@ const recentReviewLog: ReviewLogEntry[] = [
     date: "December 11, 2026",
     isoDate: "2026-12-11",
     summary:
-      "Rebranded to AI Science Frontiers focused on Physics and Human Biology & Longevity; added the interactive Frontier Map, monthly momentum view, AI system attribution split and subject filters.",
+      "Rebranded to AI Science Frontiers, upgraded chart contrast (blue vs. rose), and added 5 verified Physics & Human Biology results (Lieb–Oxford constant, kagome superconductors YRu₃B₂/LuRu₃B₂, six-player quantum XOR games, Science RFdiffusion3 enzymes, and Cell precision oncology).",
   },
   {
     date: "December 2, 2026",

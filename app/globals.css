@@ -229,11 +229,11 @@ a {
 }
 
 .frontier-map-legend .dot-physics {
-  background: #c58a1d;
+  background: #1d4ed8;
 }
 
 .frontier-map-legend .dot-biology {
-  background: #b94b2a;
+  background: #be185d;
 }
 
 .frontier-map-legend .dot-established {
@@ -278,26 +278,26 @@ a {
 }
 
 .frontier-node.node-physics.node-established .frontier-node-core {
-  fill: #c58a1d;
+  fill: #1d4ed8;
   stroke: var(--white);
   stroke-width: 1.3;
 }
 
 .frontier-node.node-physics.node-review .frontier-node-core {
   fill: var(--white);
-  stroke: #c58a1d;
+  stroke: #1d4ed8;
   stroke-width: 2;
 }
 
 .frontier-node.node-biology.node-established .frontier-node-core {
-  fill: #b94b2a;
+  fill: #be185d;
   stroke: var(--white);
   stroke-width: 1.3;
 }
 
 .frontier-node.node-biology.node-review .frontier-node-core {
   fill: var(--white);
-  stroke: #b94b2a;
+  stroke: #be185d;
   stroke-width: 2;
 }
 
@@ -311,11 +311,11 @@ a {
 }
 
 .frontier-node.node-physics .frontier-node-pulse {
-  stroke: #c58a1d;
+  stroke: #1d4ed8;
 }
 
 .frontier-node.node-biology .frontier-node-pulse {
-  stroke: #b94b2a;
+  stroke: #be185d;
 }
 
 .frontier-node.is-selected .frontier-node-core,
@@ -362,12 +362,12 @@ a {
 }
 
 .frontier-inspector-meta .tag-physics {
-  color: #9e6809;
+  color: #1d4ed8;
   font-weight: 700;
 }
 
 .frontier-inspector-meta .tag-biology {
-  color: #a24925;
+  color: #be185d;
   font-weight: 700;
 }
 
@@ -1230,11 +1230,11 @@ a {
 }
 
 .chart-legend .legend-physics {
-  color: #e8b454;
+  color: #5ea3ff;
 }
 
 .chart-legend .legend-biology {
-  color: #ef8c68;
+  color: #f472b6;
 }
 
 .chart-wrap {
@@ -1279,11 +1279,11 @@ a {
 }
 
 .series-physics {
-  color: #e8b454;
+  color: #5ea3ff;
 }
 
 .series-biology {
-  color: #ef8c68;
+  color: #f472b6;
 }
 
 .trend-card figcaption {
@@ -1501,12 +1501,12 @@ a {
 }
 
 .family-fill-physics {
-  background: #e8b454;
+  background: #5ea3ff;
   transition: width 0.35s ease;
 }
 
 .family-fill-biology {
-  background: #ef8c68;
+  background: #f472b6;
   transition: width 0.35s ease;
 }
 
