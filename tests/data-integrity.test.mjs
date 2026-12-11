@@ -4,16 +4,6 @@ import test from "node:test";
 
 const arrayBounds = [
   [
-    "establishedResults",
-    "const establishedResults: Result[] = [",
-    "const emergingResults: Result[] = [",
-  ],
-  [
-    "emergingResults",
-    "const emergingResults: Result[] = [",
-    "const physicsEstablishedResults: Result[] = [",
-  ],
-  [
     "physicsEstablishedResults",
     "const physicsEstablishedResults: Result[] = [",
     "const physicsEmergingResults: Result[] = [",
@@ -46,6 +36,17 @@ test("research entries have valid dates, HTTPS sources, and unique titles/IDs", 
   const source = await readFile(
     new URL("../app/page.tsx", import.meta.url),
     "utf8",
+  );
+
+  assert.equal(
+    source.includes("establishedResults:"),
+    false,
+    "Mathematics establishedResults array must be removed",
+  );
+  assert.equal(
+    source.includes('href="#mathematics"'),
+    false,
+    "Mathematics navigation link must be removed",
   );
 
   let total = 0;
@@ -117,7 +118,7 @@ test("research entries have valid dates, HTTPS sources, and unique titles/IDs", 
     total += titles.length;
   }
 
-  assert.ok(total >= 466, `Expected at least 466 entries, found ${total}`);
+  assert.ok(total >= 66, `Expected at least 66 entries, found ${total}`);
 });
 
 test("SimpleChess static entry points remain present", async () => {

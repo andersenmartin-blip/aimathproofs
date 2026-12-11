@@ -766,7 +766,7 @@ a {
 .area-grid {
   border-top: 1px solid var(--ink);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .area-card {
@@ -785,10 +785,6 @@ a {
 
 .area-card:hover {
   background: #efefe9;
-}
-
-.area-card.mathematics-card:hover {
-  background: #edf4ef;
 }
 
 .area-number {
@@ -989,10 +985,6 @@ a {
   width: 7px;
 }
 
-.chart-legend .legend-mathematics {
-  color: #b9d4ad;
-}
-
 .chart-legend .legend-physics {
   color: #e8b454;
 }
@@ -1040,10 +1032,6 @@ a {
   fill: var(--ink);
   stroke: currentColor;
   stroke-width: 2.5;
-}
-
-.series-mathematics {
-  color: #b9d4ad;
 }
 
 .series-physics {

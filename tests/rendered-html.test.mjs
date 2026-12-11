@@ -19,7 +19,7 @@ const mockCtx = {
   passThroughOnException() {},
 };
 
-test("renders homepage without development meta or unused Geist font preloads", async () => {
+test("renders Physics & Human Biology homepage without Mathematics or unused Geist preloads", async () => {
   const worker = await getWorker();
   const response = await worker.fetch(
     new Request("http://localhost/", {
@@ -36,10 +36,15 @@ test("renders homepage without development meta or unused Geist font preloads", 
   );
 
   const html = await response.text();
-  assert.match(html, /AI Research Frontiers/);
+  assert.match(html, /AI Research Frontiers — Physics &amp; Human Biology|AI Research Frontiers — Physics & Human Biology/);
+  assert.match(html, /Two frontiers, one standard\./);
   assert.match(html, /Recent updates/);
-  assert.match(html, /December 2, 2026/);
+  assert.match(html, /December 11, 2026/);
+  assert.match(html, /href="#physics"/);
+  assert.match(html, /href="#human-biology"/);
   assert.match(html, /href="\/simplechess"/);
+  assert.doesNotMatch(html, /href="#mathematics"/);
+  assert.doesNotMatch(html, />Mathematics</);
   assert.doesNotMatch(html, /codex-preview/i);
   assert.doesNotMatch(html, /_vinext_fonts\/geist/i);
 });
@@ -61,8 +66,8 @@ test("exposes /api/version with latest review date and build metadata", async ()
   );
 
   const data = await response.json();
-  assert.equal(data.latestReviewIsoDate, "2026-12-02");
-  assert.equal(data.latestReviewDate, "December 2, 2026");
+  assert.equal(data.latestReviewIsoDate, "2026-12-11");
+  assert.equal(data.latestReviewDate, "December 11, 2026");
   assert.equal(typeof data.commit, "string");
   assert.ok(data.commit.length > 0);
   assert.equal(typeof data.buildTime, "string");
