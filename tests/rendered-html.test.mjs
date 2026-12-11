@@ -36,7 +36,10 @@ test("renders Physics & Human Biology homepage without Mathematics or unused Gei
   );
 
   const html = await response.text();
-  assert.match(html, /AI Research Frontiers — Physics &amp; Human Biology|AI Research Frontiers — Physics & Human Biology/);
+  assert.match(html, /AI Science Frontiers — Physics &amp; Human Biology|AI Science Frontiers — Physics & Human Biology/);
+  assert.match(html, /Where AI meets/);
+  assert.match(html, /Frontier map/);
+  assert.match(html, /AI systems by frontier/);
   assert.match(html, /Two frontiers, one standard\./);
   assert.match(html, /Recent updates/);
   assert.match(html, /December 11, 2026/);

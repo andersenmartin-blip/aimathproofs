@@ -1306,16 +1306,116 @@ function isPublishedBy(isoDate: string, period: string) {
   return isoDate.slice(0, 7) <= period;
 }
 
-const cumulativeTrend = trendPeriods.map((period) => ({
-  ...period,
-  values: researchAreas.map((area) => ({
-    key: area.key,
-    label: area.label,
-    value: [...area.established, ...area.emerging].filter((item) =>
-      isPublishedBy(item.isoDate, period.key),
-    ).length,
-  })),
-}));
+function isPublishedIn(isoDate: string, period: string) {
+  if (period === "before-2026") return isoDate < "2026-01-01";
+  return isoDate.slice(0, 7) === period;
+}
+
+type AiFamily =
+  | "OpenAI / GPT"
+  | "Anthropic / Claude"
+  | "DeepMind / Gemini"
+  | "Domain AI";
+
+const aiFamilyOrder: AiFamily[] = [
+  "OpenAI / GPT",
+  "Anthropic / Claude",
+  "DeepMind / Gemini",
+  "Domain AI",
+];
+
+function getAiFamilies(ai: string): AiFamily[] {
+  const lower = ai.toLowerCase();
+  const families: AiFamily[] = [];
+  if (
+    lower.includes("gpt") ||
+    lower.includes("chatgpt") ||
+    lower.includes("openai") ||
+    lower.includes("codex") ||
+    lower.includes("astra")
+  ) {
+    families.push("OpenAI / GPT");
+  }
+  if (lower.includes("claude") || lower.includes("anthropic")) {
+    families.push("Anthropic / Claude");
+  }
+  if (
+    lower.includes("gemini") ||
+    lower.includes("deepmind") ||
+    lower.includes("alphafold") ||
+    lower.includes("alphaproteo") ||
+    lower.includes("gnome") ||
+    lower.includes("alphaevolve")
+  ) {
+    families.push("DeepMind / Gemini");
+  }
+  return families.length > 0 ? families : ["Domain AI"];
+}
+
+function getVerificationStage(
+  item: Result,
+  areaKey: "physics" | "biology",
+  emerging: boolean,
+): string {
+  const s = item.status.toLowerCase();
+  if (areaKey === "physics") {
+    if (
+      s.includes("lean") ||
+      s.includes("formal") ||
+      s.includes("certificate") ||
+      s.includes("exact-arithmetic")
+    ) {
+      return "Formal / machine-checked";
+    }
+    if (
+      !emerging ||
+      s.includes("peer-reviewed") ||
+      s.includes("nature") ||
+      s.includes("science") ||
+      s.includes("accepted") ||
+      s.includes("journal")
+    ) {
+      return "Peer-reviewed / validated";
+    }
+    return "Preprint under review";
+  }
+
+  if (
+    (s.includes("phase") || s.includes("clinical") || s.includes("human")) &&
+    !s.includes("no human") &&
+    !s.includes("no clinical")
+  ) {
+    return "Clinical / human data";
+  }
+  if (
+    !emerging ||
+    s.includes("peer-reviewed") ||
+    s.includes("nature") ||
+    s.includes("science") ||
+    s.includes("cell")
+  ) {
+    return "Peer-reviewed / validated";
+  }
+  return "Preclinical / in vitro";
+}
+
+function buildTrendSeries(mode: "cumulative" | "monthly", scope: "all" | "established") {
+  const matcher = mode === "cumulative" ? isPublishedBy : isPublishedIn;
+  return trendPeriods.map((period) => ({
+    ...period,
+    values: researchAreas.map((area) => {
+      const pool =
+        scope === "established"
+          ? area.established
+          : [...area.established, ...area.emerging];
+      return {
+        key: area.key,
+        label: area.label,
+        value: pool.filter((item) => matcher(item.isoDate, period.key)).length,
+      };
+    }),
+  }));
+}
 
 const totalResults = researchAreas.reduce(
   (sum, area) => sum + area.established.length + area.emerging.length,
@@ -1352,10 +1452,12 @@ function ResultCard({
   item,
   emerging = false,
   showCategory = false,
+  highlighted = false,
 }: {
   item: Result;
   emerging?: boolean;
   showCategory?: boolean;
+  highlighted?: boolean;
 }) {
   const isNew = item.addedIsoDate === latestReviewIsoDate;
   const outcomeClass =
@@ -1367,7 +1469,7 @@ function ResultCard({
 
   return (
     <article
-      className={`result-card${emerging ? " emerging-card" : ""}${isNew ? " new-review-card" : ""}`}
+      className={`result-card${emerging ? " emerging-card" : ""}${isNew ? " new-review-card" : ""}${highlighted ? " highlight-flash" : ""}`}
       id={resultId(item.title)}
     >
       <div className="card-topline">
@@ -1476,40 +1578,92 @@ function LatestReviewPanel({
 }
 
 function MomentumChart() {
+  const [mode, setMode] = useState<"cumulative" | "monthly">("cumulative");
+  const [scope, setScope] = useState<"all" | "established">("all");
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   const width = 820;
   const height = 330;
   const margin = { top: 24, right: 24, bottom: 54, left: 56 };
   const plotWidth = width - margin.left - margin.right;
   const plotHeight = height - margin.top - margin.bottom;
+
+  const activeTrend = buildTrendSeries(mode, scope);
   const maxValue = Math.max(
-    ...cumulativeTrend.flatMap((period) =>
+    1,
+    ...activeTrend.flatMap((period) =>
       period.values.map((series) => series.value),
     ),
   );
-  const niceSteps = [5, 10, 20, 25, 50, 100, 200, 250, 500];
+  const niceSteps = [2, 5, 10, 20, 25, 50, 100];
   const targetStep = maxValue / 5;
   const tickStep =
     niceSteps.find((step) => step >= targetStep) ??
-    Math.ceil(targetStep / 100) * 100;
+    Math.ceil(targetStep / 50) * 50;
   const yMax = Math.max(tickStep, Math.ceil(maxValue / tickStep) * tickStep);
   const ticks = Array.from(
     { length: Math.round(yMax / tickStep) + 1 },
     (_, index) => index * tickStep,
   );
   const x = (index: number) =>
-    margin.left + (index / (cumulativeTrend.length - 1)) * plotWidth;
+    margin.left +
+    (activeTrend.length > 1
+      ? (index / (activeTrend.length - 1)) * plotWidth
+      : plotWidth / 2);
   const y = (value: number) =>
     margin.top + plotHeight - (value / yMax) * plotHeight;
   const labelStep = trendPeriods.length > 16 ? 3 : trendPeriods.length > 11 ? 2 : 1;
-  const latestValues = cumulativeTrend.at(-1)?.values ?? [];
+  const activePeriod = activeTrend[hoveredIndex ?? activeTrend.length - 1];
+  const stripWidth = plotWidth / Math.max(1, activeTrend.length - 1);
 
   return (
     <figure className="trend-card trend-card-primary" aria-labelledby="momentum-title">
       <div className="trend-card-head">
         <div>
-          <p className="chart-label">Cumulative record</p>
-          <h3 id="momentum-title">Published results over time</h3>
+          <p className="chart-label">
+            {mode === "cumulative" ? "Cumulative record" : "Monthly publication pace"}
+          </p>
+          <h3 id="momentum-title">
+            {mode === "cumulative" ? "Published results over time" : "New results per month"}
+          </h3>
         </div>
+        <div className="chart-controls-wrap">
+          <div className="chart-segmented" role="group" aria-label="Chart view mode">
+            <button
+              className={mode === "cumulative" ? "active" : ""}
+              onClick={() => setMode("cumulative")}
+              type="button"
+            >
+              Cumulative
+            </button>
+            <button
+              className={mode === "monthly" ? "active" : ""}
+              onClick={() => setMode("monthly")}
+              type="button"
+            >
+              Monthly
+            </button>
+          </div>
+          <div className="chart-segmented" role="group" aria-label="Evidence scope">
+            <button
+              className={scope === "all" ? "active" : ""}
+              onClick={() => setScope("all")}
+              type="button"
+            >
+              All ({totalResults})
+            </button>
+            <button
+              className={scope === "established" ? "active" : ""}
+              onClick={() => setScope("established")}
+              type="button"
+            >
+              Established ({totalEstablished})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="chart-subbar">
         <div className="chart-legend" aria-label="Chart legend">
           {researchAreas.map((area) => (
             <span className={`legend-${area.key}`} key={area.key}>
@@ -1518,6 +1672,16 @@ function MomentumChart() {
             </span>
           ))}
         </div>
+        {activePeriod && (
+          <div className="chart-readout" aria-live="polite">
+            <strong>{activePeriod.label}</strong>
+            {activePeriod.values.map((entry) => (
+              <span key={entry.key}>
+                {entry.key === "physics" ? "Physics" : "Biology"} {entry.value}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="chart-wrap">
@@ -1526,11 +1690,20 @@ function MomentumChart() {
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-labelledby="momentum-svg-title momentum-svg-desc"
+          onMouseLeave={() => setHoveredIndex(null)}
         >
-          <title id="momentum-svg-title">Cumulative published results by research area</title>
+          <title id="momentum-svg-title">
+            {mode === "cumulative"
+              ? "Cumulative published results by research area"
+              : "Monthly published results by research area"}
+          </title>
           <desc id="momentum-svg-desc">
             The chart counts tracked results by their original publication date.
-            At the latest review, {latestValues.map((item) => `${item.label} has ${item.value}`).join(", ")} tracked results.
+            In {activePeriod?.label ?? "the latest period"},{" "}
+            {(activePeriod?.values ?? [])
+              .map((item) => `${item.label} has ${item.value}`)
+              .join(", ")}{" "}
+            tracked results.
           </desc>
 
           {ticks.map((tick) => (
@@ -1548,6 +1721,16 @@ function MomentumChart() {
             </g>
           ))}
 
+          {hoveredIndex !== null && (
+            <line
+              className="chart-crosshair"
+              x1={x(hoveredIndex)}
+              x2={x(hoveredIndex)}
+              y1={margin.top}
+              y2={margin.top + plotHeight}
+            />
+          )}
+
           {trendPeriods.map((period, index) =>
             index === 0 ||
             index === trendPeriods.length - 1 ||
@@ -1564,34 +1747,80 @@ function MomentumChart() {
             ) : null,
           )}
 
-          {researchAreas.map((area) => {
-            const points = cumulativeTrend.map((period, index) => ({
-              x: x(index),
-              y: y(period.values.find((value) => value.key === area.key)?.value ?? 0),
-              period,
-            }));
+          {mode === "cumulative"
+            ? researchAreas.map((area) => {
+                const points = activeTrend.map((period, index) => ({
+                  x: x(index),
+                  y: y(period.values.find((value) => value.key === area.key)?.value ?? 0),
+                  period,
+                  index,
+                }));
 
-            return (
-              <g className={`series-${area.key}`} key={area.key}>
-                <polyline
-                  className="chart-line"
-                  points={points.map((point) => `${point.x},${point.y}`).join(" ")}
-                />
-                {points.map((point) => {
-                  const value = point.period.values.find((entry) => entry.key === area.key)?.value ?? 0;
-                  return (
-                    <circle className="chart-point" cx={point.x} cy={point.y} key={point.period.key} r="4">
-                      <title>{`${area.label}: ${value} ${value === 1 ? "result" : "results"} by ${point.period.label}`}</title>
-                    </circle>
-                  );
-                })}
-              </g>
-            );
-          })}
+                return (
+                  <g className={`series-${area.key}`} key={area.key}>
+                    <polyline
+                      className="chart-line"
+                      points={points.map((point) => `${point.x},${point.y}`).join(" ")}
+                    />
+                    {points.map((point) => {
+                      const value = point.period.values.find((entry) => entry.key === area.key)?.value ?? 0;
+                      const isActive = hoveredIndex === point.index;
+                      return (
+                        <circle
+                          className={`chart-point${isActive ? " active" : ""}`}
+                          cx={point.x}
+                          cy={point.y}
+                          key={point.period.key}
+                          r={isActive ? 5.5 : 4}
+                        >
+                          <title>{`${area.label}: ${value} ${value === 1 ? "result" : "results"} by ${point.period.label}`}</title>
+                        </circle>
+                      );
+                    })}
+                  </g>
+                );
+              })
+            : researchAreas.map((area, areaIdx) => {
+                const offset = areaIdx === 0 ? -7 : 7;
+                return (
+                  <g className={`series-${area.key}`} key={area.key}>
+                    {activeTrend.map((period, index) => {
+                      const value = period.values.find((entry) => entry.key === area.key)?.value ?? 0;
+                      const barHeight = (value / yMax) * plotHeight;
+                      return (
+                        <rect
+                          className="chart-bar"
+                          height={Math.max(0, barHeight)}
+                          key={period.key}
+                          rx="2"
+                          width="12"
+                          x={x(index) + offset - 6}
+                          y={y(value)}
+                        >
+                          <title>{`${area.label}: ${value} ${value === 1 ? "result" : "results"} in ${period.label}`}</title>
+                        </rect>
+                      );
+                    })}
+                  </g>
+                );
+              })}
+
+          {activeTrend.map((period, index) => (
+            <rect
+              className="chart-hover-strip"
+              height={plotHeight}
+              key={period.key}
+              onFocus={() => setHoveredIndex(index)}
+              onMouseEnter={() => setHoveredIndex(index)}
+              width={stripWidth}
+              x={Math.max(margin.left, x(index) - stripWidth / 2)}
+              y={margin.top}
+            />
+          ))}
         </svg>
       </div>
       <figcaption>
-        Based on each entry&apos;s original publication date—not the date it was added to this tracker.
+        Hover a period to inspect exact counts. Based on each entry&apos;s original publication date—not the date it was added to this tracker.
       </figcaption>
     </figure>
   );
@@ -1612,6 +1841,22 @@ function EvidenceChart() {
           const total = area.established.length + area.emerging.length;
           const establishedShare = (area.established.length / total) * 100;
           const emergingShare = 100 - establishedShare;
+
+          const stageOrder =
+            area.key === "physics"
+              ? ["Formal / machine-checked", "Peer-reviewed / validated", "Preprint under review"]
+              : ["Clinical / human data", "Peer-reviewed / validated", "Preclinical / in vitro"];
+
+          const stageCounts = new Map<string, number>();
+          for (const stage of stageOrder) stageCounts.set(stage, 0);
+          for (const item of area.established) {
+            const st = getVerificationStage(item, area.key, false);
+            stageCounts.set(st, (stageCounts.get(st) ?? 0) + 1);
+          }
+          for (const item of area.emerging) {
+            const st = getVerificationStage(item, area.key, true);
+            stageCounts.set(st, (stageCounts.get(st) ?? 0) + 1);
+          }
 
           return (
             <div className="evidence-row" key={area.key}>
@@ -1637,6 +1882,13 @@ function EvidenceChart() {
                 <span><i className="established-swatch" />{area.established.length} established</span>
                 <span><i className="review-swatch" />{area.emerging.length} under review</span>
               </div>
+              <div className="verification-breakdown" aria-label={`${area.label} verification breakdown`}>
+                {stageOrder.map((stage) => (
+                  <span key={stage}>
+                    <strong>{stageCounts.get(stage) ?? 0}</strong> {stage}
+                  </span>
+                ))}
+              </div>
             </div>
           );
         })}
@@ -1645,6 +1897,147 @@ function EvidenceChart() {
         Status reflects the strongest verification evidence available at the latest review.
       </figcaption>
     </figure>
+  );
+}
+
+function FrontierInsights() {
+  const physicsAll = [...physicsEstablishedResults, ...physicsEmergingResults];
+  const biologyAll = [...biologyEstablishedResults, ...biologyEmergingResults];
+
+  const familyStats = aiFamilyOrder.map((family) => {
+    const physicsCount = physicsAll.filter((item) =>
+      getAiFamilies(item.ai).includes(family),
+    ).length;
+    const biologyCount = biologyAll.filter((item) =>
+      getAiFamilies(item.ai).includes(family),
+    ).length;
+    return {
+      family,
+      physicsCount,
+      physicsPct: Math.round((physicsCount / physicsAll.length) * 100),
+      biologyCount,
+      biologyPct: Math.round((biologyCount / biologyAll.length) * 100),
+    };
+  });
+
+  const scoreLevels = [5, 4, 3] as const;
+  const maxScoreCount = Math.max(
+    1,
+    ...scoreLevels.flatMap((s) => [
+      physicsAll.filter((item) => item.score === s).length,
+      biologyAll.filter((item) => item.score === s).length,
+    ]),
+  );
+
+  return (
+    <div className="insights-grid">
+      <figure className="trend-card" aria-labelledby="ai-systems-title">
+        <div className="trend-card-head">
+          <div>
+            <p className="chart-label">Attribution split</p>
+            <h3 id="ai-systems-title">AI systems by frontier</h3>
+          </div>
+          <div className="chart-legend" aria-label="Area colors">
+            <span className="legend-physics"><i aria-hidden="true" />Physics ({physicsAll.length})</span>
+            <span className="legend-biology"><i aria-hidden="true" />Biology ({biologyAll.length})</span>
+          </div>
+        </div>
+
+        <div className="family-bars">
+          {familyStats.map((row) => (
+            <div className="family-row" key={row.family}>
+              <div className="family-row-head">
+                <strong>{row.family}</strong>
+                <span>
+                  {row.physicsCount} physics ({row.physicsPct}%) · {row.biologyCount} biology ({row.biologyPct}%)
+                </span>
+              </div>
+              <div className="family-track-pair">
+                <div className="family-track" title={`Physics: ${row.physicsCount} of ${physicsAll.length} (${row.physicsPct}%)`}>
+                  <span className="family-fill-physics" style={{ width: `${row.physicsPct}%` }} />
+                </div>
+                <div className="family-track" title={`Human Biology: ${row.biologyCount} of ${biologyAll.length} (${row.biologyPct}%)`}>
+                  <span className="family-fill-biology" style={{ width: `${row.biologyPct}%` }} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <figcaption>
+          Entries naming multiple model families are counted in each matching row. Physics relies heavily on frontier reasoning models; biology relies largely on specialized domain models.
+        </figcaption>
+      </figure>
+
+      <figure className="trend-card" aria-labelledby="score-profile-title">
+        <div className="trend-card-head">
+          <div>
+            <p className="chart-label">Significance profile</p>
+            <h3 id="score-profile-title">Impact scores (3–5 / 5)</h3>
+          </div>
+          <div className="chart-legend">
+            <span><i className="established-swatch" />Established</span>
+            <span><i className="review-swatch" />Under review</span>
+          </div>
+        </div>
+
+        <div className="score-matrix">
+          {scoreLevels.map((scoreValue) => {
+            const physEst = physicsEstablishedResults.filter((i) => i.score === scoreValue).length;
+            const physRev = physicsEmergingResults.filter((i) => i.score === scoreValue).length;
+            const bioEst = biologyEstablishedResults.filter((i) => i.score === scoreValue).length;
+            const bioRev = biologyEmergingResults.filter((i) => i.score === scoreValue).length;
+
+            return (
+              <div className="score-row" key={scoreValue}>
+                <div className="score-row-label">
+                  <strong>{scoreValue} / 5</strong>
+                  <span>
+                    {scoreValue === 5
+                      ? "Historic major advance"
+                      : scoreValue === 4
+                        ? "Major field advance"
+                        : "Important specialist advance"}
+                  </span>
+                </div>
+                <div className="score-area-bars">
+                  <div className="score-area-line">
+                    <span className="score-area-tag">Physics</span>
+                    <div className="score-bar-track">
+                      <span
+                        className="evidence-established"
+                        style={{ width: `${(physEst / maxScoreCount) * 100}%` }}
+                      />
+                      <span
+                        className="evidence-review"
+                        style={{ width: `${(physRev / maxScoreCount) * 100}%` }}
+                      />
+                    </div>
+                    <span className="score-area-count">{physEst + physRev}</span>
+                  </div>
+                  <div className="score-area-line">
+                    <span className="score-area-tag">Biology</span>
+                    <div className="score-bar-track">
+                      <span
+                        className="evidence-established"
+                        style={{ width: `${(bioEst / maxScoreCount) * 100}%` }}
+                      />
+                      <span
+                        className="evidence-review"
+                        style={{ width: `${(bioRev / maxScoreCount) * 100}%` }}
+                      />
+                    </div>
+                    <span className="score-area-count">{bioEst + bioRev}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <figcaption>
+          No Biology advance yet clears the 5/5 bar due to clinical timelines; Physics includes 9 score-5 theoretical results.
+        </figcaption>
+      </figure>
+    </div>
   );
 }
 
@@ -1657,7 +2050,7 @@ function ResearchTrends() {
           <h2 id="trends-heading">The frontier, in motion.</h2>
           <p>
             A publication-date view of how the record is growing, paired with
-            the current strength of evidence behind each research area.
+            verification strength, AI attribution and impact across Physics and Human Biology.
           </p>
         </div>
         <div className="trend-totals" aria-label="Tracker totals">
@@ -1670,6 +2063,7 @@ function ResearchTrends() {
         <MomentumChart />
         <EvidenceChart />
       </div>
+      <FrontierInsights />
     </section>
   );
 }
@@ -1687,7 +2081,7 @@ const recentReviewLog: ReviewLogEntry[] = [
     date: "December 11, 2026",
     isoDate: "2026-12-11",
     summary:
-      "Refocused AI Research Frontiers exclusively on Physics and Human Biology & Longevity; retired the Mathematics section.",
+      "Rebranded to AI Science Frontiers focused on Physics and Human Biology & Longevity; added the interactive Frontier Map, monthly momentum view, AI system attribution split and subject filters.",
   },
   {
     date: "December 2, 2026",
@@ -1826,8 +2220,243 @@ function RecentUpdatesSection({
   );
 }
 
+function mapDateToProgress(isoDate: string): number {
+  const preEnd = Date.UTC(2025, 11, 31);
+  const preStart = Date.UTC(2023, 0, 1);
+  const start2026 = Date.UTC(2026, 0, 1);
+  const end2026 = Date.UTC(2026, 11, 15);
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const t = Date.UTC(y, (m || 1) - 1, d || 1);
+  if (t <= preEnd) {
+    const ratio = Math.max(0, Math.min(1, (t - preStart) / (preEnd - preStart)));
+    return ratio * 0.16;
+  }
+  const ratio = Math.max(0, Math.min(1, (t - start2026) / (end2026 - start2026)));
+  return 0.16 + ratio * 0.84;
+}
+
+type FrontierNode = {
+  item: Result;
+  areaKey: Exclude<Area, "home">;
+  areaLabel: string;
+  emerging: boolean;
+  x: number;
+  y: number;
+};
+
+const frontierMapWidth = 460;
+const frontierMapHeight = 236;
+const frontierMargin = { top: 20, right: 18, bottom: 28, left: 38 };
+const frontierPlotWidth = frontierMapWidth - frontierMargin.left - frontierMargin.right;
+const frontierPlotHeight = frontierMapHeight - frontierMargin.top - frontierMargin.bottom;
+
+const frontierNodes: FrontierNode[] = [
+  ...physicsEstablishedResults.map((item) => ({
+    item,
+    areaKey: "physics" as const,
+    areaLabel: "Physics",
+    emerging: false,
+  })),
+  ...physicsEmergingResults.map((item) => ({
+    item,
+    areaKey: "physics" as const,
+    areaLabel: "Physics",
+    emerging: true,
+  })),
+  ...biologyEstablishedResults.map((item) => ({
+    item,
+    areaKey: "human-biology" as const,
+    areaLabel: "Human Biology",
+    emerging: false,
+  })),
+  ...biologyEmergingResults.map((item) => ({
+    item,
+    areaKey: "human-biology" as const,
+    areaLabel: "Human Biology",
+    emerging: true,
+  })),
+].map((entry, idx) => {
+  const progress = mapDateToProgress(entry.item.isoDate);
+  const xJitter = ((idx % 5) - 2) * 2.2;
+  const rawX = frontierMargin.left + progress * frontierPlotWidth + xJitter;
+  const x = Math.max(
+    frontierMargin.left + 6,
+    Math.min(frontierMapWidth - frontierMargin.right - 6, rawX),
+  );
+  const scoreNorm = (entry.item.score - 3) / 2;
+  const yBase =
+    frontierMargin.top +
+    frontierPlotHeight -
+    scoreNorm * (frontierPlotHeight - 28) -
+    14;
+  const yJitter = (((idx * 3) % 7) - 3) * 4.2;
+  const y = Math.max(
+    frontierMargin.top + 8,
+    Math.min(frontierMargin.top + frontierPlotHeight - 8, yBase + yJitter),
+  );
+  return { ...entry, x, y };
+});
+
+function HeroFrontierMap({
+  onOpenResult,
+}: {
+  onOpenResult: (area: Exclude<Area, "home">, title: string) => void;
+}) {
+  const defaultTitle =
+    recentAdditions[0]?.item.title ?? frontierNodes[0]?.item.title ?? "";
+  const [activeTitle, setActiveTitle] = useState<string>(defaultTitle);
+  const activeNode =
+    frontierNodes.find((node) => node.item.title === activeTitle) ??
+    frontierNodes[0];
+
+  const xTicks = [
+    { label: "’23–25", pos: 0.04 },
+    { label: "Jan ’26", pos: 0.16 },
+    { label: "Apr", pos: 0.41 },
+    { label: "Jul", pos: 0.65 },
+    { label: "Oct", pos: 0.86 },
+    { label: "Dec", pos: 0.99 },
+  ];
+
+  const yLanes = [
+    { label: "5/5", score: 5 },
+    { label: "4/5", score: 4 },
+    { label: "3/5", score: 3 },
+  ];
+
+  return (
+    <aside className="frontier-map-card" aria-label="Interactive Frontier map">
+      <div className="frontier-map-head">
+        <div>
+          <p className="chart-label">Frontier map</p>
+          <h2>{totalResults} advances plotted by date &amp; impact</h2>
+        </div>
+        <div className="frontier-map-legend">
+          <span><i className="dot-physics" />Physics</span>
+          <span><i className="dot-biology" />Biology</span>
+          <span><i className="dot-established" />Established</span>
+          <span><i className="dot-review" />Under review</span>
+        </div>
+      </div>
+
+      <svg
+        className="frontier-map-svg"
+        viewBox={`0 0 ${frontierMapWidth} ${frontierMapHeight}`}
+        role="img"
+        aria-label="Scatter map of Physics and Human Biology results by publication date and importance score"
+      >
+        {yLanes.map((lane) => {
+          const laneY =
+            frontierMargin.top +
+            frontierPlotHeight -
+            ((lane.score - 3) / 2) * (frontierPlotHeight - 28) -
+            14;
+          return (
+            <g key={lane.score}>
+              <line
+                className="frontier-gridline"
+                x1={frontierMargin.left}
+                x2={frontierMapWidth - frontierMargin.right}
+                y1={laneY}
+                y2={laneY}
+              />
+              <text
+                className="frontier-axis-label"
+                textAnchor="end"
+                x={frontierMargin.left - 8}
+                y={laneY + 3.5}
+              >
+                {lane.label}
+              </text>
+            </g>
+          );
+        })}
+
+        {xTicks.map((tick) => (
+          <text
+            className="frontier-axis-label"
+            key={tick.label}
+            textAnchor={tick.pos > 0.9 ? "end" : "middle"}
+            x={frontierMargin.left + tick.pos * frontierPlotWidth}
+            y={frontierMapHeight - 8}
+          >
+            {tick.label}
+          </text>
+        ))}
+
+        {frontierNodes.map((node) => {
+          const isSelected = activeNode?.item.title === node.item.title;
+          const areaClass = node.areaKey === "physics" ? "node-physics" : "node-biology";
+          const statusClass = node.emerging ? "node-review" : "node-established";
+          return (
+            <g
+              aria-label={`${node.areaLabel}, ${node.emerging ? "Under review" : "Established"}: ${node.item.title}`}
+              className={`frontier-node ${areaClass} ${statusClass}${isSelected ? " is-selected" : ""}`}
+              key={`${node.areaKey}-${node.item.title}`}
+              onClick={() => onOpenResult(node.areaKey, node.item.title)}
+              onFocus={() => setActiveTitle(node.item.title)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onOpenResult(node.areaKey, node.item.title);
+                }
+              }}
+              onMouseEnter={() => setActiveTitle(node.item.title)}
+              role="button"
+              tabIndex={0}
+            >
+              {node.emerging && (
+                <circle
+                  className="frontier-node-pulse"
+                  cx={node.x}
+                  cy={node.y}
+                  r={isSelected ? 10 : 7}
+                />
+              )}
+              <circle
+                className="frontier-node-core"
+                cx={node.x}
+                cy={node.y}
+                r={isSelected ? 6 : 4.2}
+              >
+                <title>{`${node.item.title} (${node.item.date}, ${node.item.score}/5)`}</title>
+              </circle>
+            </g>
+          );
+        })}
+      </svg>
+
+      {activeNode && (
+        <div className="frontier-inspector" aria-live="polite">
+          <div className="frontier-inspector-meta">
+            <span className={activeNode.areaKey === "physics" ? "tag-physics" : "tag-biology"}>
+              {activeNode.areaLabel}
+            </span>
+            <span className={activeNode.emerging ? "tag-review" : "tag-established"}>
+              {activeNode.emerging ? "Under review" : "Established"}
+            </span>
+            <span>{activeNode.item.outcome}</span>
+            <span>{activeNode.item.score}/5</span>
+            <time dateTime={activeNode.item.isoDate}>{activeNode.item.date}</time>
+          </div>
+          <div className="frontier-inspector-row">
+            <strong>{activeNode.item.title}</strong>
+            <button
+              onClick={() => onOpenResult(activeNode.areaKey, activeNode.item.title)}
+              type="button"
+            >
+              Jump to entry <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
+
 export default function Home() {
   const [area, setArea] = useState<Area>("home");
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   useEffect(() => {
     const readHash = () => {
@@ -1840,6 +2469,7 @@ export default function Home() {
         const matchedArea = findAreaForResultId(hash);
         if (matchedArea) {
           setArea(matchedArea);
+          setHighlightedId(hash);
           window.setTimeout(() => {
             document
               .getElementById(hash)
@@ -1858,12 +2488,14 @@ export default function Home() {
 
   const goToArea = (nextArea: Area) => {
     setArea(nextArea);
+    setHighlightedId(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const openResult = (targetArea: Exclude<Area, "home">, title: string) => {
     const targetId = resultId(title);
     setArea(targetArea);
+    setHighlightedId(targetId);
     window.history.replaceState(null, "", `#${targetId}`);
     window.setTimeout(() => {
       document
@@ -1878,10 +2510,19 @@ export default function Home() {
         <a
           className="brand"
           href="/"
-          aria-label="AI Research Frontiers, home"
+          aria-label="AI Science Frontiers, home"
         >
-          <span className="brand-mark">∴</span>
-          <span>AI Research Frontiers</span>
+          <span className="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(35 12 12)" />
+              <ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-35 12 12)" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span className="brand-text">
+            <span>AI Science Frontiers</span>
+            <span className="brand-tagline">Physics &amp; Human Biology</span>
+          </span>
         </a>
         <nav className="header-nav" aria-label="Site navigation">
           <a
@@ -1905,19 +2546,26 @@ export default function Home() {
       {area === "home" && (
         <>
           <section className="hero" id="top">
-            <div className="eyebrow">
-              <span className="live-dot" />
-              Updated daily
-            </div>
-            <h1>When AI moves<br />the frontier of science.</h1>
-            <p className="hero-copy">
-              A source-based record of research advances made with decisive
-              help from AI—separating established results from fast-moving
-              claims still under review.
-            </p>
-            <div className="hero-meta">
-              <span><strong>2</strong> research areas</span>
-              <span>Last checked {latestReviewDate}</span>
+            <div className="hero-grid">
+              <div className="hero-main">
+                <div className="eyebrow">
+                  <span className="live-dot" />
+                  Physics &amp; Human Biology · Live Tracker
+                </div>
+                <h1>Where AI meets<br />physical reality.</h1>
+                <p className="hero-copy">
+                  With formal mathematics rapidly saturating, AI Science Frontiers
+                  tracks decisive AI advances in physics, medicine and human
+                  longevity—separating verified discoveries from claims still
+                  under review.
+                </p>
+                <div className="hero-meta">
+                  <span><strong>2</strong> research areas</span>
+                  <span><strong>{totalResults}</strong> advances tracked</span>
+                  <span>Last checked {latestReviewDate}</span>
+                </div>
+              </div>
+              <HeroFrontierMap onOpenResult={openResult} />
             </div>
           </section>
 
@@ -1997,6 +2645,8 @@ export default function Home() {
           intro="AI-assisted advances in theoretical, computational and experimental physics—only when AI is decisive to the result."
           established={physicsEstablishedResults}
           emerging={physicsEmergingResults}
+          highlightedId={highlightedId}
+          onHighlightClear={() => setHighlightedId(null)}
         />
       )}
 
@@ -2008,11 +2658,13 @@ export default function Home() {
           established={biologyEstablishedResults}
           emerging={biologyEmergingResults}
           caution="Biomedical claims remain under review until the relevant experimental or clinical evidence exists. AI predictions alone are not treated as established results."
+          highlightedId={highlightedId}
+          onHighlightClear={() => setHighlightedId(null)}
         />
       )}
 
       <footer>
-        <p>AI Research Frontiers</p>
+        <p>AI Science Frontiers · Physics &amp; Human Biology</p>
         <p className="footer-meta">
           <span>Last checked {latestReviewDate}</span>
           <span aria-hidden="true">·</span>
@@ -2035,6 +2687,8 @@ function SubjectResults({
   established,
   emerging,
   caution,
+  highlightedId,
+  onHighlightClear,
 }: {
   area: string;
   title: string;
@@ -2042,13 +2696,57 @@ function SubjectResults({
   established: Result[];
   emerging: Result[];
   caution?: string;
+  highlightedId?: string | null;
+  onHighlightClear?: () => void;
 }) {
-  const sortedEstablished = [...established].sort((a, b) =>
-    b.isoDate.localeCompare(a.isoDate),
-  );
-  const sortedEmerging = [...emerging].sort((a, b) =>
-    b.isoDate.localeCompare(a.isoDate),
-  );
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "All" | "Established" | "Under review" | "Score 4–5"
+  >("All");
+  const [aiFilter, setAiFilter] = useState<"All AI" | AiFamily>("All AI");
+
+  const totalCount = established.length + emerging.length;
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const matchesFilters = (item: Result) => {
+    if (statusFilter === "Score 4–5" && item.score < 4) return false;
+    if (aiFilter !== "All AI" && !getAiFamilies(item.ai).includes(aiFilter)) {
+      return false;
+    }
+    if (normalizedQuery) {
+      const haystack = `${item.title} ${item.field} ${item.ai} ${item.summary} ${item.outcome}`.toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
+    return true;
+  };
+
+  const sortedEstablished =
+    statusFilter === "Under review"
+      ? []
+      : [...established]
+          .filter(matchesFilters)
+          .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+
+  const sortedEmerging =
+    statusFilter === "Established"
+      ? []
+      : [...emerging]
+          .filter(matchesFilters)
+          .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+
+  const shownCount = sortedEstablished.length + sortedEmerging.length;
+  const isFiltered =
+    normalizedQuery.length > 0 ||
+    statusFilter !== "All" ||
+    aiFilter !== "All AI";
+
+  const resetFilters = () => {
+    setQuery("");
+    setStatusFilter("All");
+    setAiFilter("All AI");
+    onHighlightClear?.();
+  };
+
   const latestReviewItems = [...established, ...emerging]
     .filter((item) => item.addedIsoDate === latestReviewIsoDate)
     .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
@@ -2069,26 +2767,103 @@ function SubjectResults({
       </section>
 
       <section className="subject-latest-review">
-        <LatestReviewPanel items={latestReviewItems} />
+        <LatestReviewPanel
+          items={latestReviewItems}
+          onSelect={() => {
+            resetFilters();
+          }}
+        />
       </section>
 
-      <section className="results-section" aria-labelledby={`${area}-established-heading`}>
-        <div className="section-head">
-          <div>
-            <p className="section-kicker">Established results</p>
-            <h2 id={`${area}-established-heading`}>Verified advances</h2>
-            <p className="section-intro">
-              Results backed by peer review and direct experimental,
-              observational or computational verification of the stated claim.
-            </p>
+      <section className="subject-controls" aria-label="Search and filter results">
+        <div className="subject-controls-inner">
+          <div className="subject-search-row">
+            <input
+              aria-label={`Search ${title} results`}
+              className="subject-search-input"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search titles, fields, AI systems…"
+              type="search"
+              value={query}
+            />
+            <div className="subject-count-meta">
+              <span>
+                Showing <strong>{shownCount}</strong> of {totalCount} results
+              </span>
+              {isFiltered && (
+                <button
+                  className="reset-filters-btn"
+                  onClick={resetFilters}
+                  type="button"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="subject-filter-rows">
+            <div className="filter-pills" role="group" aria-label="Filter by status or impact">
+              {(["All", "Established", "Under review", "Score 4–5"] as const).map(
+                (opt) => (
+                  <button
+                    className={statusFilter === opt ? "active" : ""}
+                    key={opt}
+                    onClick={() => setStatusFilter(opt)}
+                    type="button"
+                  >
+                    {opt}
+                  </button>
+                ),
+              )}
+            </div>
+            <div className="filter-pills" role="group" aria-label="Filter by AI family">
+              {(["All AI", ...aiFamilyOrder] as const).map((fam) => (
+                <button
+                  className={aiFilter === fam ? "active" : ""}
+                  key={fam}
+                  onClick={() => setAiFilter(fam)}
+                  type="button"
+                >
+                  {fam}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        <div className="result-list">
-          {sortedEstablished.map((item) => (
-            <ResultCard item={item} key={item.title} />
-          ))}
-        </div>
       </section>
+
+      {shownCount === 0 && (
+        <section className="results-section empty-filter-state">
+          <p>No results match your current search or filter selection.</p>
+          <button className="reset-filters-btn" onClick={resetFilters} type="button">
+            Reset filters
+          </button>
+        </section>
+      )}
+
+      {sortedEstablished.length > 0 && (
+        <section className="results-section" aria-labelledby={`${area}-established-heading`}>
+          <div className="section-head">
+            <div>
+              <p className="section-kicker">Established results</p>
+              <h2 id={`${area}-established-heading`}>Verified advances</h2>
+              <p className="section-intro">
+                Results backed by peer review and direct experimental,
+                observational or computational verification of the stated claim.
+              </p>
+            </div>
+          </div>
+          <div className="result-list">
+            {sortedEstablished.map((item) => (
+              <ResultCard
+                highlighted={highlightedId === resultId(item.title)}
+                item={item}
+                key={item.title}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {sortedEmerging.length > 0 && (
         <section className="emerging-section" aria-labelledby={`${area}-emerging-heading`}>
@@ -2111,7 +2886,12 @@ function SubjectResults({
           )}
           <div className="result-list emerging-list">
             {sortedEmerging.map((item) => (
-              <ResultCard emerging item={item} key={item.title} />
+              <ResultCard
+                emerging
+                highlighted={highlightedId === resultId(item.title)}
+                item={item}
+                key={item.title}
+              />
             ))}
           </div>
         </section>

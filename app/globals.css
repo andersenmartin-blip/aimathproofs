@@ -63,11 +63,24 @@ a {
   border-radius: 50%;
   color: var(--white);
   display: inline-flex;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 19px;
-  height: 31px;
+  flex-shrink: 0;
+  height: 32px;
   justify-content: center;
-  width: 31px;
+  width: 32px;
+}
+
+.brand-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-tagline {
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  padding-left: 10px;
 }
 
 .header-nav {
@@ -100,26 +113,19 @@ a {
 .hero {
   margin: 0 auto;
   max-width: 1280px;
-  min-height: 560px;
-  padding: 88px 32px 64px;
+  padding: 72px 32px 64px;
   position: relative;
 }
 
-.hero::after {
-  background:
-    linear-gradient(rgba(31, 91, 67, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(31, 91, 67, 0.12) 1px, transparent 1px);
-  background-size: 22px 22px;
-  border: 1px solid rgba(31, 91, 67, 0.12);
-  content: "";
-  height: 270px;
-  opacity: 0.7;
-  position: absolute;
-  right: 32px;
-  top: 104px;
-  transform: rotate(4deg);
-  width: 270px;
-  z-index: -1;
+.hero-grid {
+  align-items: center;
+  display: grid;
+  gap: 44px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.95fr);
+}
+
+.hero-main {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -143,35 +149,273 @@ a {
 
 .hero h1 {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(55px, 7.2vw, 104px);
+  font-size: clamp(48px, 5.6vw, 84px);
   font-weight: 400;
-  letter-spacing: -0.055em;
-  line-height: 0.93;
-  margin: 36px 0 32px;
-  max-width: 950px;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+  margin: 26px 0 24px;
+  max-width: 720px;
 }
 
 .hero-copy {
   color: #484c43;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.65;
   margin: 0;
-  max-width: 670px;
+  max-width: 620px;
 }
 
 .hero-meta {
-  bottom: 68px;
   color: var(--muted);
   display: flex;
+  flex-wrap: wrap;
   font-size: 12px;
-  gap: 32px;
-  position: absolute;
-  right: 32px;
+  gap: 14px 28px;
+  margin-top: 28px;
 }
 
 .hero-meta strong {
   color: var(--ink);
   font-size: 15px;
+}
+
+.frontier-map-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 20px 22px 18px;
+}
+
+.frontier-map-head {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.frontier-map-head .chart-label {
+  color: var(--green);
+  margin: 0 0 4px;
+}
+
+.frontier-map-head h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.frontier-map-legend {
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 10px;
+  gap: 8px 12px;
+}
+
+.frontier-map-legend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+}
+
+.frontier-map-legend i {
+  border-radius: 50%;
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+}
+
+.frontier-map-legend .dot-physics {
+  background: #c58a1d;
+}
+
+.frontier-map-legend .dot-biology {
+  background: #b94b2a;
+}
+
+.frontier-map-legend .dot-established {
+  background: var(--ink);
+}
+
+.frontier-map-legend .dot-review {
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
+
+.frontier-map-svg {
+  background:
+    linear-gradient(rgba(23, 25, 20, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 25, 20, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid rgba(23, 25, 20, 0.08);
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.frontier-gridline {
+  stroke: rgba(23, 25, 20, 0.12);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.frontier-axis-label {
+  fill: var(--muted);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9.5px;
+}
+
+.frontier-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.frontier-node-core {
+  transition: r 0.16s ease, stroke-width 0.16s ease;
+}
+
+.frontier-node.node-physics.node-established .frontier-node-core {
+  fill: #c58a1d;
+  stroke: var(--white);
+  stroke-width: 1.3;
+}
+
+.frontier-node.node-physics.node-review .frontier-node-core {
+  fill: var(--white);
+  stroke: #c58a1d;
+  stroke-width: 2;
+}
+
+.frontier-node.node-biology.node-established .frontier-node-core {
+  fill: #b94b2a;
+  stroke: var(--white);
+  stroke-width: 1.3;
+}
+
+.frontier-node.node-biology.node-review .frontier-node-core {
+  fill: var(--white);
+  stroke: #b94b2a;
+  stroke-width: 2;
+}
+
+.frontier-node-pulse {
+  fill: none;
+  opacity: 0.45;
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: frontierPulse 2.8s ease-out infinite;
+}
+
+.frontier-node.node-physics .frontier-node-pulse {
+  stroke: #c58a1d;
+}
+
+.frontier-node.node-biology .frontier-node-pulse {
+  stroke: #b94b2a;
+}
+
+.frontier-node.is-selected .frontier-node-core,
+.frontier-node:hover .frontier-node-core,
+.frontier-node:focus-visible .frontier-node-core {
+  stroke-width: 2.4;
+}
+
+.frontier-node.is-selected .frontier-node-pulse {
+  opacity: 0.8;
+}
+
+@keyframes frontierPulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  70% {
+    opacity: 0.12;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.frontier-inspector {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 11px;
+}
+
+.frontier-inspector-meta {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 10px;
+  gap: 8px 10px;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.frontier-inspector-meta .tag-physics {
+  color: #9e6809;
+  font-weight: 700;
+}
+
+.frontier-inspector-meta .tag-biology {
+  color: #a24925;
+  font-weight: 700;
+}
+
+.frontier-inspector-meta .tag-established {
+  background: var(--green-soft);
+  border-radius: 999px;
+  color: var(--green);
+  font-weight: 700;
+  padding: 2px 8px;
+}
+
+.frontier-inspector-meta .tag-review {
+  background: var(--amber-soft);
+  border-radius: 999px;
+  color: var(--amber);
+  font-weight: 700;
+  padding: 2px 8px;
+}
+
+.frontier-inspector-row {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+}
+
+.frontier-inspector-row strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.frontier-inspector-row button {
+  background: var(--ink);
+  border: 0;
+  border-radius: 999px;
+  color: var(--white);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.frontier-inspector-row button:hover {
+  background: var(--green);
 }
 
 .recent-updates-section {
@@ -1087,10 +1331,12 @@ a {
 
 .evidence-established {
   background: #b9d4ad;
+  transition: width 0.35s ease;
 }
 
 .evidence-review {
   background: #e8b454;
+  transition: width 0.35s ease;
 }
 
 .evidence-values {
@@ -1100,12 +1346,341 @@ a {
   margin-top: 9px;
 }
 
-.evidence-values .established-swatch {
+.evidence-values .established-swatch,
+.chart-legend .established-swatch {
   color: #b9d4ad;
 }
 
-.evidence-values .review-swatch {
+.evidence-values .review-swatch,
+.chart-legend .review-swatch {
   color: #e8b454;
+}
+
+.verification-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.verification-breakdown span {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: #c7cac1;
+  font-size: 10px;
+  padding: 4px 9px;
+}
+
+.verification-breakdown strong {
+  color: var(--white);
+  margin-right: 3px;
+}
+
+.chart-controls-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.chart-segmented {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  display: inline-flex;
+  padding: 3px;
+}
+
+.chart-segmented button {
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: #aeb2a8;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 6px 11px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.chart-segmented button.active {
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.chart-subbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.chart-readout {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  color: #d4d7cf;
+  display: inline-flex;
+  font-size: 11px;
+  gap: 10px;
+  padding: 5px 12px;
+}
+
+.chart-readout strong {
+  color: var(--white);
+}
+
+.chart-crosshair {
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.chart-bar {
+  fill: currentColor;
+  opacity: 0.9;
+  transition: y 0.25s ease, height 0.25s ease, opacity 0.15s ease;
+}
+
+.chart-bar:hover {
+  opacity: 1;
+}
+
+.chart-hover-strip {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.insights-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+  position: relative;
+}
+
+.family-bars,
+.score-matrix {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.family-row-head {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.family-row-head strong {
+  font-size: 13px;
+}
+
+.family-row-head span {
+  color: #a6aba0;
+  font-size: 11px;
+}
+
+.family-track-pair {
+  display: grid;
+  gap: 5px;
+}
+
+.family-track,
+.score-bar-track {
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+}
+
+.family-fill-physics {
+  background: #e8b454;
+  transition: width 0.35s ease;
+}
+
+.family-fill-biology {
+  background: #ef8c68;
+  transition: width 0.35s ease;
+}
+
+.score-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 145px minmax(0, 1fr);
+  padding-top: 14px;
+}
+
+.score-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.score-row-label strong {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.score-row-label span {
+  color: #9ea398;
+  font-size: 11px;
+}
+
+.score-area-bars {
+  display: grid;
+  gap: 8px;
+}
+
+.score-area-line {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 54px minmax(0, 1fr) 26px;
+}
+
+.score-area-tag {
+  color: #bfc3ba;
+  font-size: 11px;
+}
+
+.score-area-count {
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.subject-controls {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  padding: 22px max(32px, calc((100vw - 1216px) / 2));
+}
+
+.subject-controls-inner {
+  display: grid;
+  gap: 14px;
+}
+
+.subject-search-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+}
+
+.subject-search-input {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  max-width: 420px;
+  padding: 10px 16px;
+  width: 100%;
+}
+
+.subject-search-input:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+
+.subject-count-meta {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  font-size: 12px;
+  gap: 12px;
+}
+
+.subject-count-meta strong {
+  color: var(--ink);
+}
+
+.subject-filter-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  justify-content: space-between;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-pills button {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 7px 13px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.filter-pills button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.filter-pills button.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.reset-filters-btn {
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+}
+
+.reset-filters-btn:hover {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.empty-filter-state {
+  text-align: center;
+}
+
+.empty-filter-state p {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0 0 18px;
+}
+
+.result-card.highlight-flash {
+  animation: resultHighlight 2.2s ease-out;
+  background: linear-gradient(90deg, rgba(31, 91, 67, 0.14), transparent 72%);
+}
+
+@keyframes resultHighlight {
+  0% {
+    background: rgba(31, 91, 67, 0.22);
+  }
+  100% {
+    background: linear-gradient(90deg, rgba(31, 91, 67, 0.08), transparent 72%);
+  }
 }
 
 .subject-hero {
@@ -1297,16 +1872,13 @@ footer p:first-child {
 }
 
 @media (max-width: 900px) {
-  .hero::after {
-    height: 190px;
-    opacity: 0.45;
-    width: 190px;
+  .hero-grid {
+    gap: 32px;
+    grid-template-columns: 1fr;
   }
 
-  .hero-meta {
-    bottom: 32px;
-    left: 32px;
-    right: auto;
+  .brand-tagline {
+    display: none;
   }
 
   .card-grid {
@@ -1344,7 +1916,8 @@ footer p:first-child {
   }
 
   .trends-heading,
-  .trend-grid {
+  .trend-grid,
+  .insights-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1387,8 +1960,8 @@ footer p:first-child {
     gap: 12px;
   }
 
-  .brand > span:last-child {
-    display: none;
+  .brand-text {
+    font-size: 13px;
   }
 
   .header-nav a {
@@ -1396,17 +1969,12 @@ footer p:first-child {
   }
 
   .hero {
-    min-height: 590px;
-    padding: 66px 20px 50px;
-  }
-
-  .hero::after {
-    display: none;
+    padding: 52px 20px 44px;
   }
 
   .hero h1 {
-    font-size: 54px;
-    margin-top: 30px;
+    font-size: 46px;
+    margin-top: 22px;
   }
 
   .hero-copy {
@@ -1414,10 +1982,27 @@ footer p:first-child {
   }
 
   .hero-meta {
-    bottom: 42px;
+    gap: 8px 18px;
+    margin-top: 20px;
+  }
+
+  .frontier-map-card {
+    padding: 16px 14px;
+  }
+
+  .frontier-inspector-row {
+    align-items: start;
     flex-direction: column;
     gap: 10px;
-    left: 20px;
+  }
+
+  .score-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .subject-controls {
+    padding: 18px 20px;
   }
 
   .results-section {
@@ -1542,5 +2127,19 @@ footer p:first-child {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .frontier-node-pulse,
+  .result-card.highlight-flash {
+    animation: none;
+  }
+
+  .frontier-node-core,
+  .evidence-established,
+  .evidence-review,
+  .chart-bar,
+  .family-fill-physics,
+  .family-fill-biology {
+    transition: none;
   }
 }

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AI Research Frontiers — Physics & Human Biology",
+  title: "AI Science Frontiers — Physics & Human Biology",
   description:
-    "A source-based tracker of research advances in physics and human biology made with decisive help from AI.",
+    "Tracking decisive AI advances in physics, medicine and human longevity — separating verified discoveries from claims still under review.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
